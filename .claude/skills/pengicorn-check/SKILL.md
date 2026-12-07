@@ -17,10 +17,11 @@ node .claude/skills/pengicorn-check/scripts/check.mjs --out <scratchpad>/check-s
 ```
 
 Options:
-- `--flows heroes,math,battle` (default: all three)
+- `--flows heroes,math,battle,tricks` (default: all four)
   - `heroes`: splash → new kid → team → path; stop 1 perfect, stop 2 (subtraction) with 2 reveals, stop 3 (words); path progress and stars.
   - `math`: Penguin Island L1 round with a hint and a reveal.
   - `battle`: Battleship L1 round with a reveal.
+  - `tricks`: Math map → Number Tricks; a level 1 round of Make a Ten, Number Bonds and Fact Families (hint + reveal on puzzle 2), then 4 steps of each at level 3, top band. Crashes save `CRASH-*.png`.
 - `--sizes 1180x820,375x667` (default: the 7 sizes from CLAUDE.md: 375x667, 393x852, 852x393, 744x1133, 810x1010, 1180x820, 1024x1366)
 - `--out DIR` for screenshots. Put them in the scratchpad, never in the repo.
 

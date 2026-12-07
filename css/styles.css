@@ -1633,3 +1633,214 @@ body[data-theme="rainbow"] .words-play.rescue .words-hero { background: #e3d0ff;
 @media (orientation: landscape) and (max-height: 520px) {
   .play.rescue { grid-template-rows: auto minmax(34vh, 1fr) auto; }
 }
+
+/* ---------- Number Tricks (make a ten, number bonds, fact families) ---------- */
+
+body[data-theme="lab"] {
+  --sky-top: #d8ccff;
+  --sky-bottom: #f1fbff;
+}
+
+.place-tricks {
+  background: linear-gradient(#cdbdff 0 55%, #f3eeff 55% 100%);
+}
+
+.tricks-bubbles {
+  position: absolute;
+  top: 10%;
+  left: 0;
+  right: 0;
+  height: 40%;
+}
+.tricks-bubbles span {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 4px solid var(--ink);
+  background: #fff;
+  font-weight: 900;
+  color: var(--ink);
+  width: 26%;
+  aspect-ratio: 1;
+  font-size: clamp(16px, 4vmin, 34px);
+}
+.tricks-bubbles span:nth-child(1) { left: 37%; top: 0; background: #ffe8a3; }
+.tricks-bubbles span:nth-child(2) { left: 12%; top: 48%; width: 20%; background: #bfe6ff; }
+.tricks-bubbles span:nth-child(3) { right: 12%; top: 48%; width: 20%; background: #c9f2d6; }
+
+.trick-card-ten { background: linear-gradient(#bfe6ff, #fff6d6); }
+.trick-card-bond { background: linear-gradient(#c9f2d6, #f1fbff); }
+.trick-card-family { background: linear-gradient(#ffd8ec, #f3eeff); }
+.trick-card .mode-glyph { font-size: clamp(36px, 8vmin, 80px); }
+.trick-card svg { width: 88%; height: auto; }
+
+/* Screen: top bar, stage (the puzzle, scaled to fit), answers. */
+.trick {
+  display: grid;
+  grid-template-areas: "top" "stage" "answers";
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+.trick .topbar { grid-area: top; }
+.trick .stage {
+  grid-area: stage;
+  position: relative;
+  overflow: hidden;
+  min-height: 0;
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .trick {
+    grid-template-areas: "top top" "stage answers";
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .trick .answers { flex-direction: column; justify-content: center; }
+  .trick .answer { flex: 1 1 0; width: 140px; height: auto; min-height: 80px; max-height: 120px; }
+}
+
+/* .work is laid out at its natural size; tricksPlay fit() scales it with transform. */
+.work {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max-content;
+  transform-origin: center center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+  padding: 8px;
+}
+
+.trow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 14px;
+  white-space: nowrap;
+}
+.trow > .tsym,
+.trow > .tile { margin-top: 0; }
+
+.tile {
+  flex-shrink: 0;
+  min-width: 104px;
+  height: 104px;
+  padding: 0 14px;
+  border-radius: 26px;
+  background: #fff;
+  box-shadow: var(--shadow);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 64px;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--ink);
+  position: relative;
+  transition: background 0.2s, transform 0.2s;
+}
+.tile.small { min-width: 80px; height: 80px; font-size: 48px; }
+.tile.ten { background: #ffe8a3; }
+.tile.bubble { border-radius: 50%; min-width: 96px; width: 96px; height: 96px; padding: 0; font-size: 50px; border: 5px solid var(--ink); box-shadow: none; }
+.tile.bubble.big { width: 120px; height: 120px; font-size: 60px; }
+.tile.bubble.whole { width: 150px; height: 150px; font-size: 72px; background: #c9f2d6; }
+.tile.hl { box-shadow: 0 0 0 8px rgba(255, 210, 63, 0.7); }
+
+.tsym {
+  flex-shrink: 0;
+  height: 104px;
+  display: flex;
+  align-items: center;
+  font-size: 64px;
+  font-weight: 900;
+  color: var(--ink-soft);
+}
+
+/* Empty and active slots */
+.tile.slot { background: rgba(255, 255, 255, 0.55); border: 5px dashed rgba(43, 35, 80, 0.3); box-shadow: none; color: var(--ink); }
+.tile.slot.bubble { border-style: dashed; }
+.tile.slot.active {
+  background: var(--sun);
+  border: 5px solid #e0a800;
+  animation: pulse 1.2s ease-in-out infinite;
+}
+.tile.slot.solved { background: var(--good); border: 5px solid var(--good-dark); color: #fff; animation: none; }
+.tile.slot.revealed { background: #8fe3b0; border: 5px solid var(--good-dark); color: var(--ink); animation: none; }
+
+/* Bubble breakdown / number bond tree */
+.split {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex-shrink: 0;
+}
+.split .branches {
+  width: 200px;
+  height: 56px;
+  overflow: visible;
+}
+.split .branches line { stroke: var(--ink); stroke-width: 4; vector-effect: non-scaling-stroke; }
+.split-kids { display: flex; gap: 36px; }
+.split.bond .branches { width: 260px; height: 90px; }
+.split.bond .split-kids { gap: 80px; }
+
+/* Make a ten: problem on top, the two helper facts under it. Wide screens put them on the right. */
+.ten-grid { display: grid; gap: 26px; justify-items: center; grid-template-areas: "g1" "g2" "g3"; }
+.ten-grid .g1 { grid-area: g1; }
+.ten-grid .g2 { grid-area: g2; }
+.ten-grid .g3 { grid-area: g3; }
+.work.wide .ten-grid { grid-template-areas: "g1 g2" "g1 g3"; column-gap: 70px; align-items: center; }
+.trow.later { visibility: hidden; }
+
+/* Fact family triangle + facts */
+.family-wrap { display: flex; flex-direction: column; align-items: center; gap: 30px; }
+.work.wide .family-wrap { flex-direction: row; gap: 60px; }
+.tri { position: relative; width: 340px; height: 280px; flex-shrink: 0; }
+.tri-shape { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tri .tile { position: absolute; }
+.tri .tri-top { left: 50%; top: 0; transform: translateX(-50%); width: 120px; height: 120px; font-size: 56px; background: #fff3c4; }
+.tri .tri-left { left: 0; bottom: 0; }
+.tri .tri-right { right: 0; bottom: 0; }
+.tri .tri-top.bounce { animation: none; }
+.facts { display: flex; flex-direction: column; gap: 16px; align-items: flex-start; }
+.facts .tile, .facts .tsym { height: 90px; font-size: 54px; }
+.facts .tile { min-width: 90px; }
+
+/* Hint: ten-frames of dots */
+.hint-row { align-items: center; animation: arrive 0.4s ease-out; }
+.tframes { display: flex; gap: 14px; flex-wrap: nowrap; }
+.tframe {
+  display: grid;
+  grid-template-columns: repeat(5, 46px);
+  grid-auto-rows: 46px;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.8);
+  box-shadow: var(--shadow);
+}
+.tdot { position: relative; border-radius: 50%; transition: transform 0.2s; }
+.tdot.blue { background: var(--accent); }
+.tdot.yellow { background: var(--sun); box-shadow: inset 0 0 0 3px #e0a800; }
+.tdot.empty { border: 4px dashed rgba(43, 35, 80, 0.3); }
+.tdot.none { visibility: hidden; }
+.tdot.glow { transform: scale(1.1); outline: 4px solid rgba(43, 35, 80, 0.35); outline-offset: 2px; }
+.tdot .count-tag {
+  position: absolute;
+  top: -16px;
+  right: -14px;
+  min-width: 30px;
+  height: 30px;
+  padding: 0 4px;
+  border-radius: 15px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 18px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}

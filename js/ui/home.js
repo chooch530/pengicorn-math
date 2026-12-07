@@ -23,6 +23,21 @@ export function render(app) {
     art.character('penguin', 'blue', { className: 'float' })
   );
 
+  // Number Tricks: make a ten, number bonds, fact families.
+  const tricks = h(
+    'button',
+    {
+      class: 'place place-tricks',
+      'aria-label': 'Number Tricks',
+      onclick: () => {
+        sfx.tap();
+        app.go('tricks');
+      },
+    },
+    h('div', { class: 'tricks-bubbles' }, h('span', {}, '10'), h('span', {}, '9'), h('span', {}, '1')),
+    art.character('penguin', 'purple', { className: 'float' })
+  );
+
   const locked = (cls, kind, variant, name) => {
     const el = h(
       'button',
@@ -64,6 +79,7 @@ export function render(app) {
       'div',
       { class: 'map' },
       island,
+      tricks,
       locked('place-meadow', 'unicorn', 'rainbow', 'Unicorn Meadow'),
       locked('place-castle', 'unicorn', 'purple', 'Rainbow Castle')
     ),
@@ -74,7 +90,7 @@ export function render(app) {
     el,
     enter() {
       document.body.dataset.theme = 'island';
-      speech.speak(`Hi ${kid.name}! Tap Penguin Island to play.`);
+      speech.speak(`Hi ${kid.name}! Tap Penguin Island to play. Or tap the purple penguin for number tricks!`);
     },
   };
 }

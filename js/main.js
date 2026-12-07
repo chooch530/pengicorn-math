@@ -12,6 +12,8 @@ import * as wordsMenu from './ui/wordsMenu.js';
 import * as reward from './ui/reward.js';
 import * as heroTeam from './ui/heroTeam.js';
 import * as heroPath from './ui/heroPath.js';
+import * as tricksMenu from './ui/tricksMenu.js';
+import * as tricksPlay from './ui/tricksPlay.js';
 import { PATH, isOpen, currentStop } from './logic/path.js';
 
 /** Heroes world: open one Hero Path stop (a math or words rescue mission). */
@@ -40,6 +42,10 @@ const SCREENS = {
   heroTeam: heroTeam.render,
   heroPath: heroPath.render,
   heroStop,
+  // Number Tricks (Math map): menu -> level picker -> round.
+  tricks: tricksMenu.render,
+  trickLevels: (app, params) => levelSelect.render(app, { mode: params.mode || 'ten', target: 'trick', homeTarget: 'tricks' }),
+  trick: tricksPlay.render,
 };
 
 const root = document.getElementById('app');
@@ -99,7 +105,7 @@ const app = {
   },
   /** Re-render the current screen (e.g. after parent changes). */
   refresh() {
-    if (['play', 'reward', 'words', 'battle', 'wordsBattle', 'heroStop'].includes(currentName)) return;
+    if (['play', 'reward', 'words', 'battle', 'wordsBattle', 'heroStop', 'trick'].includes(currentName)) return;
     if (!this.kid && currentName === 'home') return this.go('kids');
     if (!this.store.kids.length && currentName !== 'splash') return this.go('addKid');
     this.go(currentName, currentParams);

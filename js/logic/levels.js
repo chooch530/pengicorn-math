@@ -24,10 +24,23 @@ export const LEVELS = {
     2: { maxAnswer: 10, bands: [[3, 10], [5, 10], [7, 10]] },
     3: { maxAnswer: 20, bands: [[6, 20], [10, 20], [13, 20]] },
   },
+  // Number Tricks (logic/tricks.js builds the puzzles; bands here only set maxAnswer and the band count).
+  // 1 = numbers to 20, 2 = to 50, 3 = to 100.
+  ten: trickLevels(),
+  bond: trickLevels(),
+  family: trickLevels(),
 };
 
+function trickLevels() {
+  return {
+    1: { maxAnswer: 20, bands: [[1, 20], [1, 20], [1, 20]] },
+    2: { maxAnswer: 50, bands: [[1, 50], [1, 50], [1, 50]] },
+    3: { maxAnswer: 100, bands: [[1, 100], [1, 100], [1, 100]] },
+  };
+}
+
 // Levels that are actually playable in this build. Others exist in logic only.
-export const PLAYABLE = { add: [1, 2, 3], sub: [1, 2, 3], mix: [1, 2, 3] };
+export const PLAYABLE = { add: [1, 2, 3], sub: [1, 2, 3], mix: [1, 2, 3], ten: [1, 2, 3], bond: [1, 2, 3], family: [1, 2, 3] };
 
 export function levelConfig(mode, level) {
   const cfg = LEVELS[mode]?.[level];

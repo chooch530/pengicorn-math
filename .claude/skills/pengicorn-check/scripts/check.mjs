@@ -26,7 +26,7 @@ const arg = (name, fallback) => {
   const i = process.argv.indexOf(`--${name}`);
   return i > 0 ? process.argv[i + 1] : fallback;
 };
-const flows = arg('flows', 'heroes,math,battle').split(',');
+const flows = arg('flows', 'heroes,math,battle,tricks').split(',');
 const sizes = arg('sizes', ALL_SIZES).split(',').map((s) => s.split('x').map(Number));
 const out = resolve(arg('out', 'check-shots'));
 const BASE = 'http://localhost:8080/';
@@ -216,7 +216,91 @@ async function battle(w, h, tag) {
   await page.close();
 }
 
-const FLOWS = { heroes, math, battle };
+/** Number Tricks screen rules: puzzle inside the stage, buttons on screen and 80px+, no overflow. */
+async function checkTrickLayout(page, tag, when) {
+  const r = await page.evaluate(() => {
+    const s = document.querySelector('.screen');
+    const st = document.querySelector('.trick .stage').getBoundingClientRect();
+    const w = document.querySelector('.trick .work').getBoundingClientRect();
+    const badButtons = [...document.querySelectorAll('.answers .answer')].filter((b) => {
+      const x = b.getBoundingClientRect();
+      return x.bottom > innerHeight + 1 || x.right > innerWidth + 1 || x.left < -1 || x.height < 79 || x.width < 79;
+    }).length;
+    return {
+      screenOverflow: s.scrollHeight > s.clientHeight + 1 || s.scrollWidth > s.clientWidth + 1,
+      puzzleOutside: w.left < st.left - 1 || w.right > st.right + 1 || w.top < st.top - 1 || w.bottom > st.bottom + 1,
+      tooSmall: w.width < st.width * 0.35 && w.height < st.height * 0.35,
+      badButtons,
+    };
+  });
+  if (r.screenOverflow || r.puzzleOutside || r.tooSmall || r.badButtons) problems.push(`${tag} ${when} layout: ${JSON.stringify(r)}`);
+}
+
+/** Play a Number Tricks round; puzzle 1 gets a hint then a reveal on its first step. limit = stop early. */
+async function playTrickRound(page, tag, label, limit = Infinity) {
+  await page.waitForSelector('.trick .answers .answer', { timeout: 20000 });
+  for (let n = 0; n < limit; n++) {
+    const state = await page.waitForFunction(() => {
+      if (document.querySelector('.reward')) return { done: true };
+      const r = globalThis.__trick;
+      return r && r.puzzle && document.querySelector('.trick .answers .answer:not([disabled])') && document.querySelector('.tile.slot.active')
+        ? { done: false, index: r.index, step: r.step, answer: r.puzzle.steps[r.step].answer }
+        : null;
+    }, null, { timeout: 30000 }).then((h) => h.jsonValue());
+    if (state.done) break;
+    if (n === 0) {
+      await shot(page, `${label}-start-${tag}`);
+      await checkTrickLayout(page, tag, `${label} start`);
+    }
+    if (state.index === 1 && state.step === 0) {
+      const wrongs = await page.$$eval('.trick .answers .answer', (bs, a) => bs.map((b) => +b.textContent).filter((v) => v !== a), state.answer);
+      await page.click(`.trick .answers .answer[aria-label="${wrongs[0]}"]`);
+      await page.waitForTimeout(2600);
+      await shot(page, `${label}-hint-${tag}`);
+      await checkTrickLayout(page, tag, `${label} hint`);
+      await page.waitForFunction(() => document.querySelector('.trick .answers .answer:not([disabled])'), null, { timeout: 30000 });
+      await page.click(`.trick .answers .answer[aria-label="${wrongs[1]}"]`);
+      await page.waitForFunction((s) => globalThis.__trick.index !== s.index || globalThis.__trick.step !== s.step, state, { timeout: 30000 });
+      continue;
+    }
+    await page.click(`.trick .answers .answer[aria-label="${state.answer}"]`);
+    await page.waitForFunction((s) => !globalThis.__trick || globalThis.__trick.done || globalThis.__trick.index !== s.index || globalThis.__trick.step !== s.step, state, { timeout: 30000 });
+  }
+}
+
+async function tricks(w, h, tag) {
+  const page = await newPage(w, h, tag);
+  await page.click('.mode-math');
+  await addKid(page, 'Gia');
+  await page.waitForSelector('.place-tricks');
+  await shot(page, `map-${tag}`);
+  await page.click('.place-tricks');
+  await page.waitForSelector('.trick-card');
+  await checkCardsOnScreen(page, tag, 'tricks menu');
+  await shot(page, `tricks-menu-${tag}`);
+  for (const mode of ['ten', 'bond', 'family']) {
+    await page.goto(BASE); // fresh screen state, same saved kid
+    await page.evaluate((m) => { __app.kidId = __app.store.kids[0].id; __app.go('trickLevels', { mode: m }); }, mode);
+    await page.click('.level-card');
+    await playTrickRound(page, tag, `tricks-${mode}-L1`);
+    await page.waitForSelector('.reward', { timeout: 40000 });
+    const n = await page.evaluate((m) => __app.kid.stats[m].problems, mode);
+    const want = mode === 'ten' ? 5 : 10;
+    if (n !== want) problems.push(`${tag} tricks ${mode}: expected ${want} puzzles recorded, got ${n}`);
+    // Bigger numbers (level 3, top band) for the layout.
+    await page.evaluate((m) => {
+      const k = JSON.parse(JSON.stringify(__app.kid));
+      k.modes[m].level = 3;
+      k.modes[m].bands = { ...k.modes[m].bands, 3: 2 };
+      __app.updateKid(k);
+      __app.go('trick', { mode: m, level: 3 });
+    }, mode);
+    await playTrickRound(page, tag, `tricks-${mode}-L3`, 4);
+  }
+  await page.close();
+}
+
+const FLOWS = { heroes, math, battle, tricks };
 for (const [w, h] of sizes) {
   const tag = `${w}x${h}`;
   for (const f of flows) {
@@ -228,6 +312,7 @@ for (const [w, h] of sizes) {
       await FLOWS[f](w, h, tag);
       console.log(`ok   ${f} ${tag}`);
     } catch (e) {
+      for (const [i, pg] of browser.contexts().flatMap((c) => c.pages()).entries()) await pg.screenshot({ path: join(out, `CRASH-${f}-${tag}-${i}.png`) }).catch(() => {});
       problems.push(`${tag} ${f} crashed: ${e.message.split('\n')[0]}`);
       console.log(`FAIL ${f} ${tag}`);
     }
