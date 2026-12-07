@@ -78,7 +78,7 @@ function openParentPanel(app) {
     const acc = accuracy(kid, 'add');
     const s = kid.stats.add;
     const mp = kid.modes.add;
-    const missed = ['add', 'sub', 'mix'].flatMap((m) => mostMissed(kid, m, 5)).sort((a, b) => b[1] - a[1]).slice(0, 5);
+    const missed = ['add', 'sub', 'mix', 'ten', 'bond', 'family'].flatMap((m) => mostMissed(kid, m, 5)).sort((a, b) => b[1] - a[1]).slice(0, 5);
     return h(
       'div',
       { class: 'kid-report' },
@@ -92,6 +92,9 @@ function openParentPanel(app) {
         h('div', {}, h('b', {}, String(kid.totalStars)), 'stars earned'),
         h('div', {}, h('b', {}, accuracy(kid, 'sub') === null ? '—' : `${accuracy(kid, 'sub')}%`), 'first-try accuracy (subtraction)'),
         h('div', {}, h('b', {}, accuracy(kid, 'mix') === null ? '—' : `${accuracy(kid, 'mix')}%`), 'first-try accuracy (mixed + and −)'),
+        ...[['ten', 'make a ten'], ['bond', 'number bonds'], ['family', 'fact families']].map(([m, name]) =>
+          h('div', {}, h('b', {}, accuracy(kid, m) === null ? '—' : `${accuracy(kid, m)}%`), `first-try accuracy (${name}, levels 1–${kid.modes[m].level} open)`)
+        ),
         h('div', {}, h('b', {}, `${Math.min(kid.modes.path.done, PATH.length)}/${PATH.length}`), `Heroes missions done${kid.prefs.team ? ` (${kid.prefs.team === 'unicorn' ? 'unicorn' : 'hero'} team)` : ''}`)
       ),
       h(

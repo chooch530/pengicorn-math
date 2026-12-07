@@ -57,7 +57,9 @@ export function render(app, { mode = 'add', target = 'play', homeTarget = 'home'
     h(
       'div',
       { class: 'level-row' },
-      target === 'battle'
+      target === 'trick'
+        ? art.character('penguin', 'purple', { className: 'float level-pip' })
+        : target === 'battle'
         ? (() => {
             const s = art.vehicle('battleship');
             s.classList.add('level-ship');
@@ -72,7 +74,16 @@ export function render(app, { mode = 'add', target = 'play', homeTarget = 'home'
   return {
     el,
     enter() {
-      document.body.dataset.theme = target === 'battle' ? 'sea' : 'island';
+      document.body.dataset.theme = target === 'battle' ? 'sea' : target === 'trick' ? 'lab' : 'island';
+      if (target === 'trick') {
+        const name = { ten: 'Make a ten', bond: 'Number bonds', family: 'Fact families' }[mode];
+        speech.speak(
+          openCount > 1
+            ? `${name}! Level 1 goes to 20. Level 2 goes to 50. Level 3 goes to 100.`
+            : `${name}! Tap level 1 to start. Win stars to open bigger numbers.`
+        );
+        return;
+      }
       if (target === 'battle') {
         speech.speak(
           openCount > 1 ? 'Battleship! Pick a level. Bigger numbers are harder.' : 'Battleship! Tap level 1 to start firing!'

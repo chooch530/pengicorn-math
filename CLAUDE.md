@@ -17,6 +17,7 @@ or **Words** (sight words, including the teacher's weekly printed list), or **Ba
 - **v1.6 (Nov 3, 2026):** Battleship (3rd card on the first screen): math rounds where each right answer blows up 1 of the ship's 10 parts; hit all 10 to sink it. More natural voice: Premium voices ranked first, novelty voices skipped, pitch back to normal, and an auto-switch when a better voice is downloaded. Parent voice picker shows quality and has a Test button.
 - **v1.7 (Nov 4, 2026):** Pirate ship for Words. Tapping Words opens a menu: Classic or Pirate ship. The pirate version uses the same rules as the math Battleship but looks distinct (wooden pirate ship, sunset sky, purple-teal sea, gold coins in splashes, "Ahoy!" lines).
 - **v1.8 (Nov 9, 2026):** Heroes world (4th card on the first screen). Calogero asked for a SplashLearn-like game with superheroes and unicorns: mechanics only (a path of missions played in order), all art original. Kids pick a team (Super Heroes or Super Unicorns), then follow a 24-stop path in 3 chapters (to 5/10/20) mixing addition, **subtraction (new)**, mixed + and −, and sight words. Each stop is a rescue mission: a right answer pops a bubble and saves a trapped friend; save all 10 to win.
+- **v1.9 (Dec 7, 2026):** Number Tricks, a new unlocked place on the Math map (purple penguin). Calogero asked for the "bubble breakdown" (make a ten), the number bond tree, and fact families. Three puzzle types, fill-in only (no animated lessons), levels to 20 / 50 / 100.
 - **Live at:** https://chooch530.github.io/pengicorn-math/ (repo chooch530/pengicorn-math, GitHub Pages from `main` root).
 - **Next:** kid testing feedback on Heroes and Words. Subtraction now exists (Heroes only); Unicorn Meadow on the Math map is still locked. Do NOT build Unicorn Meadow or Rainbow Castle until Calogero confirms.
 - **Ideas Calogero has seen, not approved yet:** My Friends collection, kid's own character as the math hero, fish flying to the hero plus streak celebrations, soft background music.
@@ -71,6 +72,12 @@ or **Words** (sight words, including the teacher's weekly printed list), or **Ba
 | Hero Path | `logic/path.js`: 3 chapters × 8 stops (`add, sub, words, add, mix, sub, words, mix`), chapter n = level n. `kid.modes.path = {done, stars}`. Finishing a stop with any stars opens the next (never a fail); replays keep the best stars and never skip ahead. Stops set their own level, bypassing the per-mode unlock, but rounds still record stats/bands under `add`/`sub`/`mix`/`words`. Parent "Unlock all levels" now opens every mode's levels and every stop (`unlockEverything`). |
 | Rescue missions | `ui/rescueScene.js` has the same `fire(hit, part)` / `finale(won)` interface as `battleScene.js`, so it reuses `logic/battle.js` for which bubble pops. Same rules as Battleship: any-try right = save, reveal = "Boing!", 10 = win. Themes: city (hero) / rainbow cloud castle (unicorn). The grumpy cloud is silly, not scary. Pictures mode uses stars and hearts. |
 | Subtraction | `LEVELS.sub` and `LEVELS.mix` reuse the addition numbers; for subtraction a band limits the FIRST number, answers are 0..max and never negative. `mix` flips a coin per problem for + or −. Problems with a 0 anywhere (incl. answer 0) are drawn less often. Pictures: the first group shows the start amount; the second group is crossed out ("leaving"); the hint crosses out that many in the first group and counts what's left. Spoken: "What is 5 minus 2?". |
+| Number Tricks (Calogero) | Choices he made: fact families (not balanced equations like 9 + 6 = 20 − 5), fill-in puzzles only, a new place in the menu (not a helper button inside other levels), numbers to 100. Route: map → `tricks` (3 cards) → `trickLevels` (levelSelect, target `trick`) → `trick` (`ui/tricksPlay.js`) → reward (home = `tricks`). Theme `lab` (lilac). |
+| Tricks logic | `logic/tricks.js` (pure). Modes `ten`, `bond`, `family` live in `LEVELS`/`PLAYABLE` like `add`, so progress, unlock, stars, bands and "Unlock all levels" work unchanged. Levels: 1 = to 20, 2 = to 50, 3 = to 100. Spoken text for tricks is built in `tricks.js` (`trickText`), not `words.js`. |
+| Make a Ten | 3 fill-in steps per puzzle, 5 puzzles a round: (1) 9 needs ? to make 10, (2) 8 breaks into 1 and ?, (3) 10 + 7 = ?. Subtraction goes back to the ten: 13 − 5 → take 3 to get 10, 5 = 3 + 2, 10 − 2 = 8. Bigger numbers use the next/previous ten (38 + 5 → 40 + 3). L1: first number 2–9, bigger number first, add only in band 0. Bands by the ones digit (9 and 8 first). Subtraction share 25/35/50% by band. Stars = first-try steps out of all steps. |
+| Number Bonds | Whole on top, two bubbles below, one empty. L1 wholes to 10 then 20; the whole is blank only in band 2. L2/L3 start with tens and ones (37 = 30 + 7), then a ten plus a 2-digit part, then 2-digit + 1-digit (34 = 27 + 7). Hints: dots in ten-frames up to 20, a spoken tens-and-ones hint above. |
+| Fact Families | Triangle (big number on top) plus the facts. Band 0 shows all 4 facts with one blank answer; band 1 shows only the blank fact (mostly subtraction); band 2 can blank any number (? + 9 = 15, 15 − ? = 9). L2/L3 keep one part a single digit or a whole ten until band 2. |
+| Tricks layout | The puzzle is built at its natural size in `.work` and scaled to fit the stage (`fit()` in tricksPlay). Wide stages put the two helper facts to the right of the problem. Answer buttons are disabled while a hint counts, then turned back on, so taps are never silently ignored. `globalThis.__trick` exposes the round for the browser check. |
 | Story text | Hero is "Pip" the penguin. Objects alternate between fish and snowballs. Zero cases have their own sentences ("Pip has no fish…", "Pip does not catch any more"). |
 
 ## Layout
@@ -79,22 +86,22 @@ index.html, manifest.webmanifest, sw.js, package.json (tests only)
 css/styles.css
 icons/ (generated by tools/make-icons.mjs from the in-code SVGs)
 js/main.js            boot + router (app object shared by screens)
-js/logic/             PURE, no DOM: rng, levels, problems, distractors, difficulty, scoring, round, progress, words (spoken text), sight (sight words), battle, path (Hero Path)
+js/logic/             PURE, no DOM: rng, levels, problems, distractors, difficulty, scoring, round, progress, words (spoken text), sight (sight words), battle, path (Hero Path), tricks (Number Tricks)
 js/audio/             speech.js (Web Speech), sfx.js (Web Audio)
 js/art/               registry.js (the only art entry point), penguin.js, unicorn.js, objects.js, battleship.js, hero.js (hero, super-unicorn, buddies, heart)
-js/ui/                dom, chrome (top bar, hold button), confetti, splash, kidSelect, home (math map), levelSelect, play (+ battle/rescue modes), battleScene (navy/pirate themes), rescueScene (hero/unicorn themes), heroTeam, heroPath, wordsMenu, wordsPlay (+ battle/rescue modes), reward, parent, listEditor
+js/ui/                tricksMenu, tricksPlay (Number Tricks), dom, chrome (top bar, hold button), confetti, splash, kidSelect, home (math map), levelSelect, play (+ battle/rescue modes), battleScene (navy/pirate themes), rescueScene (hero/unicorn themes), heroTeam, heroPath, wordsMenu, wordsPlay (+ battle/rescue modes), reward, parent, listEditor
 vendor/ocr/           on-device photo reading (see vendor/ocr/README.md)
 tests/                node --test; no dependencies
 ```
 
 ## Deploying
 - Commit and push to `main`; Pages redeploys in about a minute.
-- **Bump `VERSION` in `sw.js` on every deploy** (v1.8.0 is current), or the iPad keeps the old cache.
+- **Bump `VERSION` in `sw.js` on every deploy** (v1.9.0 is current), or the iPad keeps the old cache.
 - Claude's push access needs the Claude GitHub App *installed* on chooch530 with this repo selected. Being *authorized* is not enough.
 
 ## Commands
 - `npm test` runs all unit tests (Node 18+).
-- **Browser check: use the `pengicorn-check` skill** (`.claude/skills/pengicorn-check/`). `node .claude/skills/pengicorn-check/scripts/check.mjs` plays Heroes, Penguin Island and Battleship rounds at all 7 sizes and asserts the layout rules below. Run it before every deploy; add a flow when a new game ships. The manual checks below cover what it doesn't.
+- **Browser check: use the `pengicorn-check` skill** (`.claude/skills/pengicorn-check/`). `node .claude/skills/pengicorn-check/scripts/check.mjs` plays Heroes, Penguin Island, Battleship and Number Tricks rounds at all 7 sizes and asserts the layout rules below. Run it before every deploy; add a flow when a new game ships. The manual checks below cover what it doesn't.
 - `python3 -m http.server 8080` serves locally. ES modules don't load from `file://`.
 - Battleship check: on the same sizes, play one perfect round (expect "You sank the ship!") and one with a reveal (expect "So close!"); wait for the hint to finish before the second wrong tap.
 - Pirate check: Words → Pirate ship on the same sizes; one perfect round ("You sank the pirate ship!") and one with a reveal ("the pirates sailed away").
